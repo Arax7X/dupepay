@@ -1,0 +1,28 @@
+import unittest
+from pathlib import Path
+
+import dupepay
+
+EXAMPLE = Path(__file__).parent.parent / "examples" / "invoices.csv"
+
+
+class Dupepay(unittest.TestCase):
+    def test_example(self):
+        found = dupepay.find(dupepay.read(EXAMPLE))
+        self.assertEqual([f["lines"] for f in found], [[2, 3], [4, 5]])
+        self.assertEqual({f["confidence"] for f in found}, {"high"})
+
+    def test_monthly_invoices_are_not_duplicates(self):
+        rows = [r for r in dupepay.read(EXAMPLE) if r["supplier"] == "Rent Co"]
+        self.assertEqual(dupepay.find(rows), [])
+
+    def test_keys(self):
+        self.assertEqual(dupepay.number_key("INV-00123"), dupepay.number_key("inv123"))
+        self.assertNotEqual(dupepay.number_key("1-23"), dupepay.number_key("12-3"))
+        self.assertEqual(dupepay.supplier_key("Café Noir S.A.R.L."),
+                         dupepay.supplier_key("CAFE NOIR"))
+        self.assertNotEqual(dupepay.supplier_key("Ltd"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
