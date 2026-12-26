@@ -1,0 +1,125 @@
+"""Find invoices that are about to be paid twice."""
+
+import argparse
+import csv
+import json
+import re
+import sys
+import unicodedata
+from collections import defaultdict
+from datetime import date
+from decimal import Decimal
+
+__version__ = "0.1.0"
+COLUMNS = ("supplier", "number", "date", "amount")
+LEGAL = {"bv", "nv", "ltd", "limited", "llc", "inc", "gmbh", "sa", "sarl", "sas", "plc", "co"}
+
+
+def supplier_key(name: str) -> str:
+    text = unicodedata.normalize("NFKD", name.casefold())
+    text = "".join(c for c in text if not unicodedata.combining(c)).replace(".", "")
+    words = re.findall(r"\w+", text)
+    return "".join(w for w in words if w not in LEGAL) or "".join(words)
+
+
+def number_key(number: str) -> str:
+    """INV-00123, inv 123 and Inv123 are the same invoice number."""
+    parts = re.findall(r"\d+|[^\W\d_]+", number.casefold())
+    return "-".join(p.lstrip("0") or "0" if p.isdigit() else p for p in parts)
+
+
+def _typo(a: str, b: str) -> bool:
+    """One character missing or added, or two neighbours swapped."""
+    if a == b or min(len(a), len(b)) < 3:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return (len(diff) == 2 and diff[1] == diff[0] + 1
+                and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+    short, long = sorted((a, b), key=len)
+    return len(long) - len(short) == 1 and any(
+        long[:i] + long[i + 1:] == short for i in range(len(long)))
+
+
+def read(path):
+    with open(path, newline="", encoding="utf-8-sig") as handle:
+        first = handle.readline()
+        handle.seek(0)
+        reader = csv.DictReader(
+            handle, delimiter=";" if first.count(";") > first.count(",") else ",")
+        headers = {name.strip().lower(): name for name in reader.fieldnames or []}
+        missing = [c for c in COLUMNS if c not in headers]
+        if missing:
+            raise ValueError(f"missing column(s): {', '.join(missing)}")
+        rows = []
+        for line, raw in enumerate(reader, 2):
+            values = {c: (raw[headers[c]] or "").strip() for c in COLUMNS}
+            if not any(values.values()):
+                continue
+            try:
+                if not re.fullmatch(r"-?\d+(\.\d+)?", values["amount"]):
+                    raise ValueError(f"amount {values['amount']!r}; write it like 1234.50")
+                rows.append({**values, "line": line,
+                             "date": date.fromisoformat(values["date"]),
+                             "amount": Decimal(values["amount"])})
+            except ValueError as error:
+                raise ValueError(f"line {line}: {error}") from None
+    return rows
+
+
+def judge(a, b):
+    """(confidence, reason) if the two rows look like one invoice, else None."""
+    same_supplier = supplier_key(a["supplier"]) == supplier_key(b["supplier"])
+    one, two = number_key(a["number"]), number_key(b["number"])
+    if same_supplier and one and one == two:
+        return "high", "same supplier, number and amount"
+    if same_supplier and a["date"] == b["date"]:
+        if _typo(one, two):
+            return "high", "same supplier, date and amount; numbers differ by a typo"
+        return "medium", "same supplier, date and amount"
+    if not same_supplier and one and one == two and a["date"] == b["date"]:
+        return "medium", "same number, date and amount under two supplier names"
+    return None
+
+
+def find(rows):
+    by_amount = defaultdict(list)
+    for r in rows:
+        by_amount[r["amount"]].append(r)
+    found = []
+    for group in by_amount.values():
+        for i, a in enumerate(group):
+            for b in group[i + 1:]:
+                verdict = judge(a, b)
+                if verdict:
+                    found.append({"confidence": verdict[0], "reason": verdict[1],
+                                  "lines": [a["line"], b["line"]], "amount": str(a["amount"]),
+                                  "numbers": [a["number"], b["number"]]})
+    return sorted(found, key=lambda f: (f["confidence"] != "high", f["lines"]))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="dupepay", description=__doc__)
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("file", help="CSV with supplier, number, date and amount")
+    parser.add_argument("--high-only", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        rows = read(args.file)
+    except (OSError, ValueError, csv.Error) as error:
+        print(f"dupepay: {args.file}: {error}", file=sys.stderr)
+        return 2
+    found = [f for f in find(rows) if not args.high_only or f["confidence"] == "high"]
+    if args.json:
+        print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
+    else:
+        for f in found:
+            print(f"{f['confidence']:6}  lines {f['lines'][0]} and {f['lines'][1]}  "
+                  f"{f['amount']}  {f['reason']}")
+        print(f"{len(found)} possible duplicate(s) in {len(rows)} invoice(s)")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
