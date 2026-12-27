@@ -90,6 +90,16 @@ class ColumnNames(unittest.TestCase):
             rows = dupepay.read(path, {"supplier": "Vendor", "amount": "Total"})
             self.assertEqual((rows[0]["supplier"], str(rows[0]["amount"])), ("Acme", "5.00"))
 
+class DecimalComma(unittest.TestCase):
+    def test_european_amounts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.csv"
+            path.write_text("supplier;number;date;amount\nAcme;1;2026-01-02;1.234,50\n", encoding="utf-8")
+            self.assertEqual(str(dupepay.read(path, decimal_comma=True)[0]["amount"]), "1234.50")
+            path.write_text("supplier;number;date;amount\nAcme;1;2026-01-02;12.5\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                dupepay.read(path, decimal_comma=True)
+
 
 if __name__ == "__main__":
     unittest.main()

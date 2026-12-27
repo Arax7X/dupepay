@@ -75,7 +75,7 @@ def _typo(a: str, b: str) -> bool:
         long[:i] + long[i + 1:] == short for i in range(len(long)))
 
 
-def read(path, rename=None):
+def read(path, rename=None, decimal_comma=False):
     with open(path, newline="", encoding="utf-8-sig") as handle:
         first = handle.readline()
         handle.seek(0)
@@ -100,6 +100,11 @@ def read(path, rename=None):
             if not any(values.values()):
                 continue
             try:
+                if decimal_comma:
+                    if "." in values["amount"] and not re.fullmatch(
+                            r"-?\d{1,3}(\.\d{3})+(,\d+)?", values["amount"]):
+                        raise ValueError(f"amount {values['amount']!r}; write it like 1.234,50")
+                    values["amount"] = values["amount"].replace(".", "").replace(",", ".")
                 if not re.fullmatch(r"-?\d+(\.\d+)?", values["amount"]):
                     raise ValueError(f"amount {values['amount']!r}; write it like 1234.50")
                 rows.append({**values, "file": str(path), "line": line,
@@ -188,6 +193,8 @@ def main(argv=None):
     parser.add_argument("files", nargs="+",
                         help="CSV files (or folders) with supplier, number, date and amount")
     parser.add_argument("--high-only", action="store_true")
+    parser.add_argument("--decimal-comma", action="store_true",
+                        help="amounts are written like 1.234,50")
     parser.add_argument("--column", action="append", default=[], metavar="NAME=HEADER",
                         help="read a column from another header, such as amount=Total")
     parser.add_argument("--ignore-file", metavar="FILE",
@@ -207,7 +214,7 @@ def main(argv=None):
         # Listed twice, a file would look like all its invoices are duplicates.
         files = {Path(f).resolve(): f for f in _expand(args.files, "*.csv")}
         for name in files.values():
-            rows += read(name, rename)
+            rows += read(name, rename, args.decimal_comma)
     except UnicodeError:
         print(f"dupepay: {name}: the file is not UTF-8; in Excel, save it as 'CSV UTF-8'",
               file=sys.stderr)
