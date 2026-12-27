@@ -44,3 +44,7 @@ python -m unittest discover -s tests
 ```sh
 dupepay invoices.csv --column supplier=Vendor --column amount=Total --decimal-comma
 ```
+
+## Small amounts
+
+`--min-amount 100` reports only duplicates of 100 or more, so the review starts where money is at stake.
