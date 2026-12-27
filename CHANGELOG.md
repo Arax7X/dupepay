@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--min-amount` leaves out small duplicates.
 - The total of high-confidence duplicates is shown.
 
 ## 0.4.0

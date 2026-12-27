@@ -193,6 +193,8 @@ def main(argv=None):
     parser.add_argument("files", nargs="+",
                         help="CSV files (or folders) with supplier, number, date and amount")
     parser.add_argument("--high-only", action="store_true")
+    parser.add_argument("--min-amount", type=Decimal, default=Decimal(0),
+                        help="only report duplicates of at least this amount")
     parser.add_argument("--decimal-comma", action="store_true",
                         help="amounts are written like 1.234,50")
     parser.add_argument("--column", action="append", default=[], metavar="NAME=HEADER",
@@ -228,7 +230,8 @@ def main(argv=None):
         print(f"dupepay: {error}", file=sys.stderr)
         return 2
     found = [f for f in find(rows) if f["id"] not in ignored
-             and (not args.high_only or f["confidence"] == "high")]
+             and (not args.high_only or f["confidence"] == "high")
+             and abs(Decimal(f["amount"])) >= args.min_amount]
     if args.json:
         print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
     else:

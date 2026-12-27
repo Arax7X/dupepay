@@ -100,6 +100,17 @@ class DecimalComma(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dupepay.read(path, decimal_comma=True)
 
+class MinAmount(unittest.TestCase):
+    def test_small_duplicates_are_left_out(self):
+        import contextlib, io, tempfile, dupepay
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.csv"
+            path.write_text("supplier,number,date,amount\nAcme,1,2026-01-02,5.00\nAcme,1,2026-01-02,5.00\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(dupepay.main([str(path)]), 1)
+                self.assertEqual(dupepay.main([str(path), "--min-amount", "10"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
