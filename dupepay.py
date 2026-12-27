@@ -224,6 +224,9 @@ def main(argv=None):
                 print(f"{f['confidence']:6}  {first}:{one} and {second}:{two}  "
                       f"{f['amount']}  {f['reason']}  [{f['id']}]")
         print(f"{len(found)} possible duplicate(s) in {len(rows)} invoice(s)")
+        sure = [Decimal(f["amount"]) for f in found if f["confidence"] == "high"]
+        if sure:
+            print(f"likely paid twice: {sum(sure)} across {len(sure)} high-confidence pair(s)")
     return 1 if found else 0
 
 

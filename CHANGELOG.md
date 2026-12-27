@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The total of high-confidence duplicates is shown.
+
 ## 0.4.0
 
 - Finds more duplicates: spaced or extra legal forms, Mueller for M\u00fcller, a missing number prefix, O typed for 0

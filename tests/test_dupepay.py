@@ -75,6 +75,13 @@ class Messy(unittest.TestCase):
             self.assertIsNone(self.judge("Acme", number), number)
         self.assertIsNone(self.judge("Other", "INV-1001"))
 
+class AtRisk(unittest.TestCase):
+    def test_total_is_shown(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            dupepay.main([str(EXAMPLE)])
+        self.assertIn("likely paid twice:", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
