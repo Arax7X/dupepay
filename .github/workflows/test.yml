@@ -27,3 +27,23 @@ jobs:
         shell: bash {0}
         run: |
           python dupepay.py examples/invoices.csv; test $? -eq 1
+
+  action:
+    name: GitHub Action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir planted && cp examples/invoices.csv planted/bad.csv
+      - name: Run the action on a bad file
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          path: planted
+      - name: It must have failed
+        run: test "${{ steps.bad.outcome }}" = failure
+      - run: mkdir clean && printf 'supplier,number,date,amount\nA,1,2026-01-01,5\n' > clean/a.csv
+      - name: A clean folder passes
+        uses: ./
+        with:
+          path: clean

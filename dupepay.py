@@ -9,8 +9,9 @@ import unicodedata
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 COLUMNS = ("supplier", "number", "date", "amount")
 LEGAL = {"bv", "nv", "ltd", "limited", "llc", "inc", "gmbh", "sa", "sarl", "sas", "plc", "co"}
 
@@ -52,14 +53,15 @@ def read(path):
         if missing:
             raise ValueError(f"missing column(s): {', '.join(missing)}")
         rows = []
-        for line, raw in enumerate(reader, 2):
+        for raw in reader:
+            line = reader.line_num
             values = {c: (raw[headers[c]] or "").strip() for c in COLUMNS}
             if not any(values.values()):
                 continue
             try:
                 if not re.fullmatch(r"-?\d+(\.\d+)?", values["amount"]):
                     raise ValueError(f"amount {values['amount']!r}; write it like 1234.50")
-                rows.append({**values, "line": line,
+                rows.append({**values, "file": str(path), "line": line,
                              "date": date.fromisoformat(values["date"]),
                              "amount": Decimal(values["amount"])})
             except ValueError as error:
@@ -93,33 +95,69 @@ def find(rows):
                 verdict = judge(a, b)
                 if verdict:
                     found.append({"confidence": verdict[0], "reason": verdict[1],
+                                  "files": [a["file"], b["file"]],
                                   "lines": [a["line"], b["line"]], "amount": str(a["amount"]),
                                   "numbers": [a["number"], b["number"]]})
-    return sorted(found, key=lambda f: (f["confidence"] != "high", f["lines"]))
+    return sorted(found, key=lambda f: (f["confidence"] != "high", f["files"], f["lines"]))
+
+
+def _escape(text: str, is_property: bool = False) -> str:
+    text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return text.replace(":", "%3A").replace(",", "%2C") if is_property else text
+
+
+def _expand(names, pattern: str):
+    """Files as given, and every matching file inside any folder."""
+    found = []
+    for name in names:
+        path = Path(name)
+        if path.is_dir():
+            inside = sorted(str(p) for p in path.rglob(pattern) if p.is_file())
+            if not inside:
+                raise ValueError(f"no {pattern} files in {name}")
+            found += inside
+        else:
+            found.append(name)
+    return found
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="dupepay", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("file", help="CSV with supplier, number, date and amount")
+    parser.add_argument("files", nargs="+",
+                        help="CSV files (or folders) with supplier, number, date and amount")
     parser.add_argument("--high-only", action="store_true")
-    parser.add_argument("--json", action="store_true")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--github", action="store_true", help="GitHub Actions annotations")
     args = parser.parse_args(argv)
+    rows, name = [], ""
     try:
-        rows = read(args.file)
+        # Listed twice, a file would look like all its invoices are duplicates.
+        files = {Path(f).resolve(): f for f in _expand(args.files, "*.csv")}
+        for name in files.values():
+            rows += read(name)
     except UnicodeError:
-        print("dupepay: the file is not UTF-8; in Excel, save it as 'CSV UTF-8'", file=sys.stderr)
+        print(f"dupepay: {name}: the file is not UTF-8; in Excel, save it as 'CSV UTF-8'",
+              file=sys.stderr)
         return 2
     except (OSError, ValueError, csv.Error) as error:
-        print(f"dupepay: {args.file}: {error}", file=sys.stderr)
+        print(f"dupepay: {name + ': ' if name else ''}{error}", file=sys.stderr)
         return 2
     found = [f for f in find(rows) if not args.high_only or f["confidence"] == "high"]
     if args.json:
         print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
     else:
         for f in found:
-            print(f"{f['confidence']:6}  lines {f['lines'][0]} and {f['lines'][1]}  "
-                  f"{f['amount']}  {f['reason']}")
+            (first, second), (one, two) = f["files"], f["lines"]
+            if args.github:
+                level = "error" if f["confidence"] == "high" else "warning"
+                text = f"{f['reason']}: {f['amount']}, also on {first} line {one}"
+                print(f"::{level} file={_escape(second, True)},line={two},title=dupepay::"
+                      f"{_escape(text)}")
+            else:
+                print(f"{f['confidence']:6}  {first}:{one} and {second}:{two}  "
+                      f"{f['amount']}  {f['reason']}")
         print(f"{len(found)} possible duplicate(s) in {len(rows)} invoice(s)")
     return 1 if found else 0
 

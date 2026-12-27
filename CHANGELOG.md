@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- New GitHub Action that marks problems on pull requests
+- Folders can be given as well as files
+- Duplicates are found across files
+
 ## 0.1.0
 
 - First version

@@ -1,3 +1,6 @@
+import contextlib
+import io
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -22,6 +25,16 @@ class Dupepay(unittest.TestCase):
         self.assertEqual(dupepay.supplier_key("Café Noir S.A.R.L."),
                          dupepay.supplier_key("CAFE NOIR"))
         self.assertNotEqual(dupepay.supplier_key("Ltd"), "")
+
+    def test_duplicates_across_files(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            for name in ("jan.csv", "feb.csv"):
+                (Path(folder) / name).write_text(
+                    "supplier,number,date,amount\nA,7,2026-01-01,5\n", encoding="utf-8")
+            self.assertEqual(dupepay.main(["--github", folder]), 1)
+            self.assertEqual(dupepay.main([str(Path(folder) / "jan.csv")] * 2), 0)
+        self.assertIn("jan.csv,line=2,title=dupepay::", out.getvalue())
 
 
 if __name__ == "__main__":

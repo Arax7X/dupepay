@@ -11,6 +11,25 @@ The file needs `supplier`, `number`, `date` (YYYY-MM-DD) and `amount` (like 1234
 columns. `--high-only` keeps the likeliest ones, `--json` prints a report. Exit code 1
 means there is something to look at. These are candidates to check, not proof.
 
+## In GitHub Actions
+
+Keep the files in a folder of a private repository and check them on every pull request. All files in the folder are compared with each other.
+
+```yaml
+name: Dupepay
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  dupepay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Arax7X/dupepay@v0.2.0
+        with:
+          path: invoices
+```
+
 ## Development
 
 ```sh
