@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Pairs have IDs, and `--ignore-file` hides ones already checked
+
 ## 0.2.0
 
 - New GitHub Action that marks problems on pull requests

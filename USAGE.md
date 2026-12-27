@@ -11,6 +11,9 @@ The file needs `supplier`, `number`, `date` (YYYY-MM-DD) and `amount` (like 1234
 columns. `--high-only` keeps the likeliest ones, `--json` prints a report. Exit code 1
 means there is something to look at. These are candidates to check, not proof.
 
+Each pair has an ID in square brackets. After checking one that is fine, put its ID in a
+file and pass `--ignore-file checked.txt`, so it isn't reported again.
+
 ## In GitHub Actions
 
 Keep the files in a folder of a private repository and check them on every pull request. All files in the folder are compared with each other.

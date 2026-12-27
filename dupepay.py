@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -11,7 +12,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 COLUMNS = ("supplier", "number", "date", "amount")
 LEGAL = {"bv", "nv", "ltd", "limited", "llc", "inc", "gmbh", "sa", "sarl", "sas", "plc", "co"}
 
@@ -98,11 +99,27 @@ def find(rows):
             for b in group[i + 1:]:
                 verdict = judge(a, b)
                 if verdict:
+                    pair = sorted([a, b], key=lambda r: (supplier_key(r["supplier"]), r["date"]))
                     found.append({"confidence": verdict[0], "reason": verdict[1],
                                   "files": [a["file"], b["file"]],
                                   "lines": [a["line"], b["line"]], "amount": str(a["amount"]),
-                                  "numbers": [a["number"], b["number"]]})
+                                  "numbers": [a["number"], b["number"]],
+                                  "suppliers": [supplier_key(r["supplier"]) for r in pair],
+                                  "dates": [r["date"].isoformat() for r in pair]})
+                    found[-1]["id"] = fingerprint(found[-1])
     return sorted(found, key=lambda f: (f["confidence"] != "high", f["files"], f["lines"]))
+
+
+def fingerprint(finding) -> str:
+    """Names a pair by its contents, so it stays the same when lines move."""
+    parts = sorted(number_key(n) for n in finding["numbers"])
+    text = "|".join([*finding["suppliers"], *parts, finding["amount"], *finding["dates"]])
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def read_ignored(path):
+    with open(path, encoding="utf-8-sig") as handle:
+        return {line.split("#")[0].strip() for line in handle} - {""}
 
 
 def _escape(text: str, is_property: bool = False) -> str:
@@ -131,6 +148,8 @@ def main(argv=None):
     parser.add_argument("files", nargs="+",
                         help="CSV files (or folders) with supplier, number, date and amount")
     parser.add_argument("--high-only", action="store_true")
+    parser.add_argument("--ignore-file", metavar="FILE",
+                        help="IDs of pairs already checked and fine, one per line")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--github", action="store_true", help="GitHub Actions annotations")
@@ -148,7 +167,13 @@ def main(argv=None):
     except (OSError, ValueError, csv.Error) as error:
         print(f"dupepay: {name + ': ' if name else ''}{error}", file=sys.stderr)
         return 2
-    found = [f for f in find(rows) if not args.high_only or f["confidence"] == "high"]
+    try:
+        ignored = read_ignored(args.ignore_file) if args.ignore_file else set()
+    except (OSError, UnicodeError) as error:
+        print(f"dupepay: {error}", file=sys.stderr)
+        return 2
+    found = [f for f in find(rows) if f["id"] not in ignored
+             and (not args.high_only or f["confidence"] == "high")]
     if args.json:
         print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
     else:
@@ -161,7 +186,7 @@ def main(argv=None):
                       f"{_escape(text)}")
             else:
                 print(f"{f['confidence']:6}  {first}:{one} and {second}:{two}  "
-                      f"{f['amount']}  {f['reason']}")
+                      f"{f['amount']}  {f['reason']}  [{f['id']}]")
         print(f"{len(found)} possible duplicate(s) in {len(rows)} invoice(s)")
     return 1 if found else 0
 

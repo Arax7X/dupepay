@@ -19,6 +19,17 @@ class Dupepay(unittest.TestCase):
         rows = [r for r in dupepay.read(EXAMPLE) if r["supplier"] == "Rent Co"]
         self.assertEqual(dupepay.find(rows), [])
 
+    def test_checked_pairs_can_be_ignored(self):
+        rows = dupepay.read(EXAMPLE)
+        ids = [f["id"] for f in dupepay.find(rows)]
+        self.assertEqual(len(set(ids)), 2)
+        self.assertEqual(sorted(ids), sorted(f["id"] for f in dupepay.find(rows[::-1])))
+        with tempfile.TemporaryDirectory() as folder, \
+                contextlib.redirect_stdout(io.StringIO()):
+            path = Path(folder) / "ok.txt"
+            path.write_text("".join(f"{i}  # checked\n" for i in ids), encoding="utf-8")
+            self.assertEqual(dupepay.main([str(EXAMPLE), "--ignore-file", str(path)]), 0)
+
     def test_keys(self):
         self.assertEqual(dupepay.number_key("INV-00123"), dupepay.number_key("inv123"))
         self.assertNotEqual(dupepay.number_key("1-23"), dupepay.number_key("12-3"))
