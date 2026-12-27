@@ -107,6 +107,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         rows = read(args.file)
+    except UnicodeError:
+        print("dupepay: the file is not UTF-8; in Excel, save it as 'CSV UTF-8'", file=sys.stderr)
+        return 2
     except (OSError, ValueError, csv.Error) as error:
         print(f"dupepay: {args.file}: {error}", file=sys.stderr)
         return 2
