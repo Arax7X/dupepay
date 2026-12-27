@@ -38,3 +38,9 @@ jobs:
 ```sh
 python -m unittest discover -s tests
 ```
+
+## Other column names and European amounts
+
+```sh
+dupepay invoices.csv --column supplier=Vendor --column amount=Total --decimal-comma
+```
