@@ -48,7 +48,11 @@ def read(path):
         handle.seek(0)
         reader = csv.DictReader(
             handle, delimiter=";" if first.count(";") > first.count(",") else ",")
-        headers = {name.strip().lower(): name for name in reader.fieldnames or []}
+        names = [name.strip().lower() for name in reader.fieldnames or []]
+        headers = dict(zip(names, reader.fieldnames or []))
+        twice = [c for c in COLUMNS if names.count(c) > 1]
+        if twice:
+            raise ValueError(f"column appears twice: {', '.join(twice)}")
         missing = [c for c in COLUMNS if c not in headers]
         if missing:
             raise ValueError(f"missing column(s): {', '.join(missing)}")

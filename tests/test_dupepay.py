@@ -36,6 +36,13 @@ class Dupepay(unittest.TestCase):
             self.assertEqual(dupepay.main([str(Path(folder) / "jan.csv")] * 2), 0)
         self.assertIn("jan.csv,line=2,title=dupepay::", out.getvalue())
 
+    def test_repeated_column_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x.csv"
+            path.write_text("supplier,number,date,amount,amount,reference\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "twice"):
+                dupepay.read(path)
+
 
 if __name__ == "__main__":
     unittest.main()
