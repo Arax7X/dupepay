@@ -2,6 +2,7 @@ import contextlib
 import io
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 import dupepay
@@ -53,6 +54,26 @@ class Dupepay(unittest.TestCase):
             path.write_text("supplier,number,date,amount,amount,reference\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "twice"):
                 dupepay.read(path)
+
+
+class Messy(unittest.TestCase):
+    def judge(self, supplier, number, other="Acme B.V.", first="INV-1001"):
+        def row(s, n, day):
+            return {"supplier": s, "number": n, "date": date(2026, 1, day), "amount": 100}
+        verdict = dupepay.judge(row(other, first, 1), row(supplier, number, 9))
+        return verdict and verdict[0]
+
+    def test_found(self):
+        self.assertEqual(self.judge("Acme B V", "INV-1001"), "high")
+        self.assertEqual(self.judge("Acme AG", "Invoice INV-1001"), "high")
+        self.assertEqual(self.judge("Mueller", "INV-1001", other="M\u00fcller GmbH"), "high")
+        self.assertEqual(self.judge("Acme", "1001"), "medium")
+        self.assertEqual(self.judge("Acme", "INV-1OO1"), "medium")
+
+    def test_not_found(self):
+        for number in ("CR-1001", "1002", "INV-2001", "2026/1001"):
+            self.assertIsNone(self.judge("Acme", number), number)
+        self.assertIsNone(self.judge("Other", "INV-1001"))
 
 
 if __name__ == "__main__":

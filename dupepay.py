@@ -12,21 +12,53 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 COLUMNS = ("supplier", "number", "date", "amount")
-LEGAL = {"bv", "nv", "ltd", "limited", "llc", "inc", "gmbh", "sa", "sarl", "sas", "plc", "co"}
+LEGAL = {"bv", "nv", "ltd", "limited", "llc", "inc", "gmbh", "sa", "sarl", "sas", "plc", "co",
+         "ag", "kg", "ab", "oy", "srl"}
 
 
 def supplier_key(name: str) -> str:
     text = unicodedata.normalize("NFKD", name.casefold())
     text = "".join(c for c in text if not unicodedata.combining(c)).replace(".", "")
-    words = re.findall(r"\w+", text)
+    words = []
+    single = False
+    for word in re.findall(r"\w+", text):
+        # "B V" is the same as "BV".
+        if len(word) == 1 and single:
+            words[-1] += word
+        else:
+            words.append(word)
+        single = len(word) == 1
     return "".join(w for w in words if w not in LEGAL) or "".join(words)
+
+
+def same_name(a: str, b: str) -> bool:
+    """Also treats M\u00fcller and Mueller as one supplier."""
+    def keys(name):
+        spelled = name.casefold().replace("\u00e4", "ae").replace("\u00f6", "oe").replace("\u00fc", "ue")
+        return {supplier_key(name), supplier_key(spelled)}
+    return bool(keys(a) & keys(b))
+
+
+def _digits_only_match(a: str, b: str) -> bool:
+    """INV-1001 and 1001: one of the two was entered without its prefix."""
+    bare, full = sorted((a, b), key=len)
+    return bare.isdigit() and len(bare) >= 3 and full.endswith("-" + bare) and full.count("-") == 1
+
+
+def _look_alike(a: str, b: str) -> bool:
+    """The letter O typed for a zero, or I and l for a one."""
+    table = str.maketrans("oil", "011")
+    one, two = (re.sub(r"[\W_]", "", n.casefold()) for n in (a, b))
+    return one != two and len(one) >= 3 and one.translate(table) == two.translate(table)
 
 
 def number_key(number: str) -> str:
     """INV-00123, inv 123 and Inv123 are the same invoice number."""
     parts = re.findall(r"\d+|[^\W\d_]+", number.casefold())
+    while len(parts) > 1 and parts[0] in ("invoice", "bill", "no", "nr", "number"):
+        parts = parts[1:]
     return "-".join(p.lstrip("0") or "0" if p.isdigit() else p for p in parts)
 
 
@@ -76,7 +108,7 @@ def read(path):
 
 def judge(a, b):
     """(confidence, reason) if the two rows look like one invoice, else None."""
-    same_supplier = supplier_key(a["supplier"]) == supplier_key(b["supplier"])
+    same_supplier = same_name(a["supplier"], b["supplier"])
     one, two = number_key(a["number"]), number_key(b["number"])
     if same_supplier and one and one == two:
         return "high", "same supplier, number and amount"
@@ -84,6 +116,10 @@ def judge(a, b):
         if _typo(one, two):
             return "high", "same supplier, date and amount; numbers differ by a typo"
         return "medium", "same supplier, date and amount"
+    if same_supplier and _digits_only_match(one, two):
+        return "medium", "same supplier and amount; one number lacks its prefix"
+    if same_supplier and _look_alike(a["number"], b["number"]):
+        return "medium", "same supplier and amount; numbers differ by O/0 or I/1"
     if not same_supplier and one and one == two and a["date"] == b["date"]:
         return "medium", "same number, date and amount under two supplier names"
     return None

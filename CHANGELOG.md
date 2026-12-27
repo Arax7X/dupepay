@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Finds more duplicates: spaced or extra legal forms, Mueller for M\u00fcller, a missing number prefix, O typed for 0
+
 ## 0.3.0
 
 - Pairs have IDs, and `--ignore-file` hides ones already checked
