@@ -82,6 +82,14 @@ class AtRisk(unittest.TestCase):
             dupepay.main([str(EXAMPLE)])
         self.assertIn("likely paid twice:", out.getvalue())
 
+class ColumnNames(unittest.TestCase):
+    def test_other_headers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.csv"
+            path.write_text("Vendor,number,date,Total\nAcme,1,2026-01-02,5.00\n", encoding="utf-8")
+            rows = dupepay.read(path, {"supplier": "Vendor", "amount": "Total"})
+            self.assertEqual((rows[0]["supplier"], str(rows[0]["amount"])), ("Acme", "5.00"))
+
 
 if __name__ == "__main__":
     unittest.main()

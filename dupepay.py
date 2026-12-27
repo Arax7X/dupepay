@@ -75,7 +75,7 @@ def _typo(a: str, b: str) -> bool:
         long[:i] + long[i + 1:] == short for i in range(len(long)))
 
 
-def read(path):
+def read(path, rename=None):
     with open(path, newline="", encoding="utf-8-sig") as handle:
         first = handle.readline()
         handle.seek(0)
@@ -86,6 +86,10 @@ def read(path):
         twice = [c for c in COLUMNS if names.count(c) > 1]
         if twice:
             raise ValueError(f"column appears twice: {', '.join(twice)}")
+        for column, header in (rename or {}).items():
+            if header.lower() not in headers:
+                raise ValueError(f"no column called {header!r}")
+            headers[column] = headers[header.lower()]
         missing = [c for c in COLUMNS if c not in headers]
         if missing:
             raise ValueError(f"missing column(s): {', '.join(missing)}")
@@ -184,18 +188,26 @@ def main(argv=None):
     parser.add_argument("files", nargs="+",
                         help="CSV files (or folders) with supplier, number, date and amount")
     parser.add_argument("--high-only", action="store_true")
+    parser.add_argument("--column", action="append", default=[], metavar="NAME=HEADER",
+                        help="read a column from another header, such as amount=Total")
     parser.add_argument("--ignore-file", metavar="FILE",
                         help="IDs of pairs already checked and fine, one per line")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--github", action="store_true", help="GitHub Actions annotations")
     args = parser.parse_args(argv)
+    rename = {}
+    for pair in args.column:
+        column, _, header = pair.partition("=")
+        if column not in COLUMNS or not header:
+            parser.error(f"--column wants NAME=HEADER, with NAME one of {', '.join(COLUMNS)}")
+        rename[column] = header.strip()
     rows, name = [], ""
     try:
         # Listed twice, a file would look like all its invoices are duplicates.
         files = {Path(f).resolve(): f for f in _expand(args.files, "*.csv")}
         for name in files.values():
-            rows += read(name)
+            rows += read(name, rename)
     except UnicodeError:
         print(f"dupepay: {name}: the file is not UTF-8; in Excel, save it as 'CSV UTF-8'",
               file=sys.stderr)
