@@ -8,7 +8,7 @@ import re
 import sys
 import unicodedata
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -75,7 +75,7 @@ def _typo(a: str, b: str) -> bool:
         long[:i] + long[i + 1:] == short for i in range(len(long)))
 
 
-def read(path, rename=None, decimal_comma=False):
+def read(path, rename=None, decimal_comma=False, date_format=None):
     with open(path, newline="", encoding="utf-8-sig") as handle:
         first = handle.readline()
         handle.seek(0)
@@ -113,7 +113,8 @@ def read(path, rename=None, decimal_comma=False):
                 currency = (raw[headers["currency"]] or "") if "currency" in headers else ""
                 rows.append({**values, "file": str(path), "line": line,
                              "currency": currency.strip().upper(),
-                             "date": date.fromisoformat(values["date"]),
+                             "date": (datetime.strptime(values["date"], date_format).date()
+                                      if date_format else date.fromisoformat(values["date"])),
                              "amount": Decimal(values["amount"])})
             except ValueError as error:
                 raise ValueError(f"line {line}: {error}") from None
@@ -234,6 +235,8 @@ def main(argv=None):
                         help="only report duplicates of at least this amount")
     parser.add_argument("--decimal-comma", action="store_true",
                         help="amounts are written like 1.234,50")
+    parser.add_argument("--date-format", metavar="FORMAT",
+                        help="how dates are written, such as %%d/%%m/%%Y; YYYY-MM-DD if not given")
     parser.add_argument("--column", action="append", default=[], metavar="NAME=HEADER",
                         help="read a column from another header, such as amount=Total")
     parser.add_argument("--ignore-file", metavar="FILE",
@@ -253,7 +256,7 @@ def main(argv=None):
         # Listed twice, a file would look like all its invoices are duplicates.
         files = {Path(f).resolve(): f for f in _expand(args.files, ".csv")}
         for name in files.values():
-            rows += read(name, rename, args.decimal_comma)
+            rows += read(name, rename, args.decimal_comma, args.date_format)
     except UnicodeError:
         print(f"dupepay: {name}: the file is not UTF-8; in Excel, save it as 'CSV UTF-8'",
               file=sys.stderr)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--date-format %d/%m/%Y` reads dates as your system exports them.
 - Amounts exported as `1,234.50` are read.
 - A pair is marked when the supplier also sent a credit note for the same amount, as it may already be settled.
 - An ignored pair stays ignored when a new export writes `100` instead of `100.00`. IDs of pairs whose amount was not written with two decimals change once.

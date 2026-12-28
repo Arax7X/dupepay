@@ -166,5 +166,10 @@ class ThousandsSeparators(Temp):
         with self.assertRaises(ValueError):
             self.rows(head + 'A,1,2026-01-01,"1,234"\n')
 
+class DateFormat(Temp):
+    def test_day_first_dates_can_be_read(self):
+        rows = self.rows("supplier,number,date,amount\nA,1,05/11/2026,1\n", date_format="%d/%m/%Y")
+        self.assertEqual(rows[0]["date"], date(2026, 11, 5))
+
 if __name__ == "__main__":
     unittest.main()

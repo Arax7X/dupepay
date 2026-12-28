@@ -52,3 +52,7 @@ dupepay invoices.csv --column supplier=Vendor --column amount=Total --decimal-co
 ## Currencies
 
 If the file has a `currency` column, rows in different currencies are never matched.
+
+## Other date formats
+
+`--date-format %d/%m/%Y` reads `05/11/2026` as 5 November. Use `%m/%d/%Y` for US files.
