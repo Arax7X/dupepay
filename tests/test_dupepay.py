@@ -120,5 +120,13 @@ class BadAmount(unittest.TestCase):
             self.assertEqual(raised.exception.code, 2)
 
 
+class UpperCaseExtension(unittest.TestCase):
+    def test_a_folder_includes_files_ending_in_capital_csv(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "a.csv").write_text("x")
+            Path(folder, "b.CSV").write_text("x")
+            self.assertEqual(len(dupepay._expand([folder], ".csv")), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

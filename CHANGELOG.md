@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Files ending in `.CSV` are no longer skipped when you pass a folder.
 - A bad `--min-amount` value is reported instead of crashing.
 - `--min-amount` leaves out small duplicates.
 - The total of high-confidence duplicates is shown.
