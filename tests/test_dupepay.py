@@ -143,5 +143,11 @@ class Currency(Temp):
             row = f"Globex,A-7,2026-11-05,1200,{other}\n"
             self.assertEqual(len(dupepay.find(self.rows(head + row))), 1)
 
+class StableId(unittest.TestCase):
+    def test_how_the_amount_is_written_does_not_change_the_id(self):
+        pair = {"suppliers": ["a", "a"], "numbers": ["1", "1"], "dates": ["2026-01-01"] * 2}
+        ids = {dupepay.fingerprint({**pair, "amount": a}) for a in ("100", "100.0", "100.00")}
+        self.assertEqual(len(ids), 1)
+
 if __name__ == "__main__":
     unittest.main()

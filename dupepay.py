@@ -163,7 +163,11 @@ def find(rows):
 def fingerprint(finding) -> str:
     """Names a pair by its contents, so it stays the same when lines move."""
     parts = sorted(number_key(n) for n in finding["numbers"])
-    text = "|".join([*finding["suppliers"], *parts, finding["amount"], *finding["dates"]])
+    # 100, 100.0 and 100.00 are one amount, however the export writes it.
+    amount = Decimal(finding["amount"])
+    if amount == amount.quantize(Decimal("0.01")):
+        amount = amount.quantize(Decimal("0.01"))
+    text = "|".join([*finding["suppliers"], *parts, str(amount), *finding["dates"]])
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An ignored pair stays ignored when a new export writes `100` instead of `100.00`. IDs of pairs whose amount was not written with two decimals change once.
 - The same figure in two currencies is no longer reported, when the file has a `currency` column.
 - Files ending in `.CSV` are no longer skipped when you pass a folder.
 - A bad `--min-amount` value is reported instead of crashing.
