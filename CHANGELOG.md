@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A pair is marked when the supplier also sent a credit note for the same amount, as it may already be settled.
 - An ignored pair stays ignored when a new export writes `100` instead of `100.00`. IDs of pairs whose amount was not written with two decimals change once.
 - The same figure in two currencies is no longer reported, when the file has a `currency` column.
 - Files ending in `.CSV` are no longer skipped when you pass a folder.

@@ -149,5 +149,14 @@ class StableId(unittest.TestCase):
         ids = {dupepay.fingerprint({**pair, "amount": a}) for a in ("100", "100.0", "100.00")}
         self.assertEqual(len(ids), 1)
 
+class CreditNotes(Temp):
+    def test_a_matching_credit_note_is_pointed_out(self):
+        head = "supplier,number,date,amount\nA Ltd,55,2026-11-05,80\nA Ltd,55,2026-11-09,80\n"
+        for credit, expected in [("A Limited,CN-2,2026-11-10,-80.00\n", True),
+                                 ("Other,CN-2,2026-11-10,-80\n", False)]:
+            rows = self.rows(head + credit)
+            found = dupepay.mark_credited(dupepay.find(rows), rows)
+            self.assertEqual("credit_note" in found[0], expected)
+
 if __name__ == "__main__":
     unittest.main()

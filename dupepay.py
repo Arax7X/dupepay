@@ -160,6 +160,20 @@ def find(rows):
     return sorted(found, key=lambda f: (f["confidence"] != "high", f["files"], f["lines"]))
 
 
+def mark_credited(found, rows):
+    """Says when the supplier has sent a credit note for the same amount."""
+    credits = [r for r in rows if r["amount"] < 0]
+    for f in found:
+        amount = Decimal(f["amount"])
+        for credit in credits:
+            if (amount > 0 and credit["amount"] == -amount
+                    and supplier_key(credit["supplier"]) in f["suppliers"]):
+                f["credit_note"] = {"file": credit["file"], "line": credit["line"],
+                                    "number": credit["number"]}
+                break
+    return found
+
+
 def fingerprint(finding) -> str:
     """Names a pair by its contents, so it stays the same when lines move."""
     parts = sorted(number_key(n) for n in finding["numbers"])
@@ -249,7 +263,7 @@ def main(argv=None):
     except (OSError, UnicodeError) as error:
         print(f"dupepay: {error}", file=sys.stderr)
         return 2
-    found = [f for f in find(rows) if f["id"] not in ignored
+    found = [f for f in mark_credited(find(rows), rows) if f["id"] not in ignored
              and (not args.high_only or f["confidence"] == "high")
              and abs(Decimal(f["amount"])) >= args.min_amount]
     if args.json:
@@ -265,6 +279,10 @@ def main(argv=None):
             else:
                 print(f"{f['confidence']:6}  {first}:{one} and {second}:{two}  "
                       f"{f['amount']}  {f['reason']}  [{f['id']}]")
+                if "credit_note" in f:
+                    note = f["credit_note"]
+                    print(f"        a credit note for this amount is on "
+                          f"{note['file']}:{note['line']}; check before acting")
         print(f"{len(found)} possible duplicate(s) in {len(rows)} invoice(s)")
         sure = [Decimal(f["amount"]) for f in found if f["confidence"] == "high"]
         if sure:
