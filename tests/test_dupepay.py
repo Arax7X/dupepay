@@ -111,6 +111,14 @@ class MinAmount(unittest.TestCase):
                 self.assertEqual(dupepay.main([str(path)]), 1)
                 self.assertEqual(dupepay.main([str(path), "--min-amount", "10"]), 0)
 
+class BadAmount(unittest.TestCase):
+    def test_usage_error_instead_of_crash(self):
+        import contextlib, io, dupepay
+        for text in ("abc", "NaN", "Infinity"):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+                dupepay.main(["x.csv", "--min-amount", text])
+            self.assertEqual(raised.exception.code, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

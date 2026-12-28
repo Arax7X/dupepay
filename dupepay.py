@@ -187,13 +187,23 @@ def _expand(names, pattern: str):
     return found
 
 
+def _money(text):
+    try:
+        value = Decimal(text)
+    except ArithmeticError:
+        raise argparse.ArgumentTypeError(f"not an amount: {text}") from None
+    if not value.is_finite():
+        raise argparse.ArgumentTypeError(f"not an amount: {text}")
+    return value
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="dupepay", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("files", nargs="+",
                         help="CSV files (or folders) with supplier, number, date and amount")
     parser.add_argument("--high-only", action="store_true")
-    parser.add_argument("--min-amount", type=Decimal, default=Decimal(0),
+    parser.add_argument("--min-amount", type=_money, default=Decimal(0),
                         help="only report duplicates of at least this amount")
     parser.add_argument("--decimal-comma", action="store_true",
                         help="amounts are written like 1.234,50")
