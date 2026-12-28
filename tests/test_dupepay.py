@@ -158,5 +158,13 @@ class CreditNotes(Temp):
             found = dupepay.mark_credited(dupepay.find(rows), rows)
             self.assertEqual("credit_note" in found[0], expected)
 
+class ThousandsSeparators(Temp):
+    def test_commas_between_thousands_are_read_when_unambiguous(self):
+        head = "supplier,number,date,amount\n"
+        rows = self.rows(head + 'A,1,2026-01-01,"12,345.50"\n')
+        self.assertEqual(str(rows[0]["amount"]), "12345.50")
+        with self.assertRaises(ValueError):
+            self.rows(head + 'A,1,2026-01-01,"1,234"\n')
+
 if __name__ == "__main__":
     unittest.main()

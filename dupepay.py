@@ -105,6 +105,9 @@ def read(path, rename=None, decimal_comma=False):
                             r"-?\d{1,3}(\.\d{3})+(,\d+)?", values["amount"]):
                         raise ValueError(f"amount {values['amount']!r}; write it like 1.234,50")
                     values["amount"] = values["amount"].replace(".", "").replace(",", ".")
+                elif re.fullmatch(r"-?\d{1,3}(,\d{3})+\.\d+", values["amount"]):
+                    # "1,234.50" can only mean one thing; "1,234" could be either.
+                    values["amount"] = values["amount"].replace(",", "")
                 if not re.fullmatch(r"-?\d+(\.\d+)?", values["amount"]):
                     raise ValueError(f"amount {values['amount']!r}; write it like 1234.50")
                 currency = (raw[headers["currency"]] or "") if "currency" in headers else ""
