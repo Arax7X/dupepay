@@ -107,7 +107,9 @@ def read(path, rename=None, decimal_comma=False):
                     values["amount"] = values["amount"].replace(".", "").replace(",", ".")
                 if not re.fullmatch(r"-?\d+(\.\d+)?", values["amount"]):
                     raise ValueError(f"amount {values['amount']!r}; write it like 1234.50")
+                currency = (raw[headers["currency"]] or "") if "currency" in headers else ""
                 rows.append({**values, "file": str(path), "line": line,
+                             "currency": currency.strip().upper(),
                              "date": date.fromisoformat(values["date"]),
                              "amount": Decimal(values["amount"])})
             except ValueError as error:
@@ -117,6 +119,9 @@ def read(path, rename=None, decimal_comma=False):
 
 def judge(a, b):
     """(confidence, reason) if the two rows look like one invoice, else None."""
+    # 100 EUR and 100 USD are different money; a row without a currency matches either.
+    if a.get("currency") and b.get("currency") and a["currency"] != b["currency"]:
+        return None
     same_supplier = same_name(a["supplier"], b["supplier"])
     one, two = number_key(a["number"]), number_key(b["number"])
     if same_supplier and one and one == two:

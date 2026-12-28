@@ -48,3 +48,7 @@ dupepay invoices.csv --column supplier=Vendor --column amount=Total --decimal-co
 ## Small amounts
 
 `--min-amount 100` reports only duplicates of 100 or more, so the review starts where money is at stake.
+
+## Currencies
+
+If the file has a `currency` column, rows in different currencies are never matched.

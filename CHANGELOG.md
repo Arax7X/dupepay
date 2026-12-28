@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The same figure in two currencies is no longer reported, when the file has a `currency` column.
 - Files ending in `.CSV` are no longer skipped when you pass a folder.
 - A bad `--min-amount` value is reported instead of crashing.
 - `--min-amount` leaves out small duplicates.

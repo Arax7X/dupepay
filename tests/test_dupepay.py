@@ -128,5 +128,20 @@ class UpperCaseExtension(unittest.TestCase):
             self.assertEqual(len(dupepay._expand([folder], ".csv")), 2)
 
 
+class Temp(unittest.TestCase):
+    def rows(self, text, **options):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "i.csv"
+            path.write_text(text)
+            return dupepay.read(path, **options)
+
+class Currency(Temp):
+    def test_the_same_figure_in_another_currency_is_not_a_duplicate(self):
+        head = "supplier,number,date,amount,currency\nGlobex,A-7,2026-11-05,1200,EUR\n"
+        self.assertEqual(dupepay.find(self.rows(head + "Globex,A-7,2026-11-05,1200,USD\n")), [])
+        for other in ("eur", ""):
+            row = f"Globex,A-7,2026-11-05,1200,{other}\n"
+            self.assertEqual(len(dupepay.find(self.rows(head + row))), 1)
+
 if __name__ == "__main__":
     unittest.main()
