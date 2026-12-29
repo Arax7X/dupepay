@@ -254,6 +254,20 @@ def table_rows(found):
             for f in found]
 
 
+def safe_cell(value):
+    """Excel runs a cell that starts with = + - or @ as a formula, so text is quoted."""
+    text = "" if value is None else str(value)
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r") and not re.fullmatch(r"-?\d+(\.\d+)?", text):
+        return "'" + text
+    return text
+
+
+def write_csv(header, rows):
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows([safe_cell(value) for value in row] for row in rows)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="dupepay", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -273,6 +287,7 @@ def main(argv=None):
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--markdown", action="store_true", help="a table for approval notes")
+    output.add_argument("--csv", action="store_true", help="for spreadsheets")
     output.add_argument("--github", action="store_true", help="GitHub Actions annotations")
     args = parser.parse_args(argv)
     rename = {}
@@ -304,6 +319,8 @@ def main(argv=None):
              and abs(Decimal(f["amount"])) >= args.min_amount]
     if args.json:
         print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
+    elif args.csv:
+        write_csv(["confidence", "amount", "currency", "reason", "first", "second", "id"], table_rows(found))
     elif args.markdown:
         print(markdown_table(["confidence", "amount", "currency", "reason", "first", "second", "id"], table_rows(found)))
     else:

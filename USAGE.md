@@ -60,3 +60,7 @@ If the file has a `currency` column, rows in different currencies are never matc
 ## Markdown report
 
 `--markdown` prints the possible duplicates as a table to paste into an approval note.
+
+## Spreadsheet export
+
+`--csv > duplicates.csv` opens in Excel for the person who checks the pairs.

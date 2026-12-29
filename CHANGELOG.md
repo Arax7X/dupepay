@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--csv` exports the pairs for spreadsheets.
 - `--markdown` prints a table of possible duplicates.
 - The total paid twice is given per currency, and a credit note in another currency no longer marks a pair.
 - An invoice entered three times counts two extra payments in the total, not three.
