@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An invoice entered three times counts two extra payments in the total, not three.
 - A credit note entered twice is no longer subtracted from the total paid twice.
 - `--date-format %d/%m/%Y` reads dates as your system exports them.
 - Amounts exported as `1,234.50` are read.

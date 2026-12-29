@@ -178,6 +178,19 @@ def mark_credited(found, rows):
     return found
 
 
+def paid_twice(pairs):
+    """The money in the extra copies: an invoice entered three times is paid twice too often,
+    although it makes three pairs."""
+    groups = []
+    for f in pairs:
+        members = set(zip(f["files"], f["lines"]))
+        for group in [g for g in groups if g[1] & members]:
+            members |= group[1]
+            groups.remove(group)
+        groups.append((Decimal(f["amount"]), members))
+    return sum(amount * (len(members) - 1) for amount, members in groups)
+
+
 def fingerprint(finding) -> str:
     """Names a pair by its contents, so it stays the same when lines move."""
     parts = sorted(number_key(n) for n in finding["numbers"])
@@ -291,10 +304,9 @@ def main(argv=None):
                           f"{note['file']}:{note['line']}; check before acting")
         print(f"{len(found)} possible duplicate(s) in {len(rows)} invoice(s)")
         # A credit note entered twice is not money paid out.
-        sure = [Decimal(f["amount"]) for f in found
-                if f["confidence"] == "high" and Decimal(f["amount"]) > 0]
+        sure = [f for f in found if f["confidence"] == "high" and Decimal(f["amount"]) > 0]
         if sure:
-            print(f"likely paid twice: {sum(sure)} across {len(sure)} high-confidence pair(s)")
+            print(f"likely paid twice: {paid_twice(sure)} across {len(sure)} high-confidence pair(s)")
     return 1 if found else 0
 
 

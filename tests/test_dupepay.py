@@ -187,5 +187,10 @@ class Total(unittest.TestCase):
         self.assertIn("likely paid twice: 500 across 1 high-confidence pair(s)", out)
 
 
+    def test_three_copies_are_two_extra_payments(self):
+        out = self.run_on("A,1,2026-01-01,500,\n" * 3 + "A,2,2026-02-01,500,\n" * 2)
+        self.assertIn("likely paid twice: 1500 across 4 high-confidence pair(s)", out)
+
+
 if __name__ == "__main__":
     unittest.main()
