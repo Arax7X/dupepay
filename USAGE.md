@@ -56,3 +56,7 @@ If the file has a `currency` column, rows in different currencies are never matc
 ## Other date formats
 
 `--date-format %d/%m/%Y` reads `05/11/2026` as 5 November. Use `%m/%d/%Y` for US files.
+
+## Markdown report
+
+`--markdown` prints the possible duplicates as a table to paste into an approval note.

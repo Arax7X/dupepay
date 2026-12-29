@@ -241,6 +241,19 @@ def _money(text):
     return value
 
 
+def markdown_table(header, rows):
+    cell = lambda value: str(value).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    lines += ["| " + " | ".join(map(cell, row)) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def table_rows(found):
+    return [[f["confidence"], f["amount"], f["currency"], f["reason"],
+             f"{f['files'][0]}:{f['lines'][0]}", f"{f['files'][1]}:{f['lines'][1]}", f["id"]]
+            for f in found]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="dupepay", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -259,6 +272,7 @@ def main(argv=None):
                         help="IDs of pairs already checked and fine, one per line")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
+    output.add_argument("--markdown", action="store_true", help="a table for approval notes")
     output.add_argument("--github", action="store_true", help="GitHub Actions annotations")
     args = parser.parse_args(argv)
     rename = {}
@@ -290,6 +304,8 @@ def main(argv=None):
              and abs(Decimal(f["amount"])) >= args.min_amount]
     if args.json:
         print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
+    elif args.markdown:
+        print(markdown_table(["confidence", "amount", "currency", "reason", "first", "second", "id"], table_rows(found)))
     else:
         for f in found:
             (first, second), (one, two) = f["files"], f["lines"]
