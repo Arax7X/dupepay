@@ -192,5 +192,13 @@ class Total(unittest.TestCase):
         self.assertIn("likely paid twice: 1500 across 4 high-confidence pair(s)", out)
 
 
+    def test_currencies_are_kept_apart(self):
+        out = self.run_on("A,1,2026-01-01,500,EUR\nA,1,2026-01-01,500,EUR\n"
+                          "B,2,2026-01-01,900,USD\nB,2,2026-01-01,900,USD\n"
+                          "B,C1,2026-02-01,-900,EUR\n")
+        self.assertIn("likely paid twice: 500 EUR, 900 USD across 2 high-confidence pair(s)", out)
+        self.assertNotIn("credit note", out)
+
+
 if __name__ == "__main__":
     unittest.main()

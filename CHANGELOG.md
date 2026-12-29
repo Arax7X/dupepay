@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The total paid twice is given per currency, and a credit note in another currency no longer marks a pair.
 - An invoice entered three times counts two extra payments in the total, not three.
 - A credit note entered twice is no longer subtracted from the total paid twice.
 - `--date-format %d/%m/%Y` reads dates as your system exports them.

@@ -155,6 +155,7 @@ def find(rows):
                 if verdict:
                     pair = sorted([a, b], key=lambda r: (supplier_key(r["supplier"]), r["date"]))
                     found.append({"confidence": verdict[0], "reason": verdict[1],
+                                  "currency": a.get("currency") or b.get("currency") or "",
                                   "files": [a["file"], b["file"]],
                                   "lines": [a["line"], b["line"]], "amount": str(a["amount"]),
                                   "numbers": [a["number"], b["number"]],
@@ -171,6 +172,8 @@ def mark_credited(found, rows):
         amount = Decimal(f["amount"])
         for credit in credits:
             if (amount > 0 and credit["amount"] == -amount
+                    and (not credit.get("currency") or not f["currency"]
+                         or credit["currency"] == f["currency"])
                     and supplier_key(credit["supplier"]) in f["suppliers"]):
                 f["credit_note"] = {"file": credit["file"], "line": credit["line"],
                                     "number": credit["number"]}
@@ -306,7 +309,11 @@ def main(argv=None):
         # A credit note entered twice is not money paid out.
         sure = [f for f in found if f["confidence"] == "high" and Decimal(f["amount"]) > 0]
         if sure:
-            print(f"likely paid twice: {paid_twice(sure)} across {len(sure)} high-confidence pair(s)")
+            # Euros and dollars do not add up, so each currency has its own total.
+            totals = [f"{paid_twice([f for f in sure if f['currency'] == code])} {code}".rstrip()
+                      for code in sorted({f["currency"] for f in sure})]
+            print(f"likely paid twice: {', '.join(totals)} "
+                  f"across {len(sure)} high-confidence pair(s)")
     return 1 if found else 0
 
 
