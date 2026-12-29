@@ -290,7 +290,9 @@ def main(argv=None):
                     print(f"        a credit note for this amount is on "
                           f"{note['file']}:{note['line']}; check before acting")
         print(f"{len(found)} possible duplicate(s) in {len(rows)} invoice(s)")
-        sure = [Decimal(f["amount"]) for f in found if f["confidence"] == "high"]
+        # A credit note entered twice is not money paid out.
+        sure = [Decimal(f["amount"]) for f in found
+                if f["confidence"] == "high" and Decimal(f["amount"]) > 0]
         if sure:
             print(f"likely paid twice: {sum(sure)} across {len(sure)} high-confidence pair(s)")
     return 1 if found else 0

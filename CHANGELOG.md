@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A credit note entered twice is no longer subtracted from the total paid twice.
 - `--date-format %d/%m/%Y` reads dates as your system exports them.
 - Amounts exported as `1,234.50` are read.
 - A pair is marked when the supplier also sent a credit note for the same amount, as it may already be settled.

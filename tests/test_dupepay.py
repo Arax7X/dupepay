@@ -171,5 +171,21 @@ class DateFormat(Temp):
         rows = self.rows("supplier,number,date,amount\nA,1,05/11/2026,1\n", date_format="%d/%m/%Y")
         self.assertEqual(rows[0]["date"], date(2026, 11, 5))
 
+
+class Total(unittest.TestCase):
+    def run_on(self, body, *options):
+        with tempfile.TemporaryDirectory() as folder, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            path = Path(folder) / "x.csv"
+            path.write_text("supplier,number,date,amount,currency\n" + body, encoding="utf-8")
+            dupepay.main([str(path), *options])
+        return out.getvalue()
+
+    def test_a_double_credit_note_is_not_money_paid(self):
+        out = self.run_on("A,1,2026-01-01,500,\nA,1,2026-01-01,500,\n"
+                          "B,C9,2026-01-01,-500,\nB,C9,2026-01-01,-500,\n")
+        self.assertIn("likely paid twice: 500 across 1 high-confidence pair(s)", out)
+
+
 if __name__ == "__main__":
     unittest.main()
