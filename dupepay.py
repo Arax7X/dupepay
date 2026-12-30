@@ -121,6 +121,10 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
                             if re.search(r",\d{1,2}$", values["amount"]) else "")
                     raise ValueError(f"amount {values['amount']!r}; write it like 1234.50{hint}")
                 currency = (raw[headers["currency"]] or "") if "currency" in headers else ""
+                if not date_format and re.fullmatch(r"\d{1,2}([-/.])\d{1,2}\1\d{4}", values["date"]):
+                    mark = re.search(r"\D", values["date"]).group()
+                    raise ValueError(f"date {values['date']!r}; add --date-format %d{mark}%m{mark}%Y "
+                                     f"(day first) or %m{mark}%d{mark}%Y (month first)")
                 rows.append({**values, "file": str(path), "line": line,
                              "currency": currency.strip().upper(),
                              "date": (datetime.strptime(values["date"], date_format).date()

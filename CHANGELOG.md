@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An unreadable date now names the `--date-format` to use.
 - A rejected amount such as `1 250,00` now points to `--decimal-comma`.
 - `--new FILE` reports only duplicates that involve the invoices about to be paid, so old pairs in the history do not come up again.
 - A CSV line with more values than columns, such as an unquoted `1,234.50`, is refused instead of being read as `1`.
