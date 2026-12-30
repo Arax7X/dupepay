@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- With `--decimal-comma`, amounts such as `1 234,50` are read instead of stopping the run.
 - `--column currency=HEADER` reads the currency from a column with another name, such as `Ccy`.
 - `--csv` exports the pairs for spreadsheets.
 - `--markdown` prints a table of possible duplicates.

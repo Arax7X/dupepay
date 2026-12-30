@@ -101,6 +101,9 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
                 continue
             try:
                 if decimal_comma:
+                    # "1 234,50": a space, also a non-breaking one, can group thousands.
+                    if re.fullmatch(r"-?\d{1,3}([ \u00a0\u202f]\d{3})+(,\d+)?", values["amount"]):
+                        values["amount"] = re.sub(r"[ \u00a0\u202f]", "", values["amount"])
                     if "." in values["amount"] and not re.fullmatch(
                             r"-?\d{1,3}(\.\d{3})+(,\d+)?", values["amount"]):
                         raise ValueError(f"amount {values['amount']!r}; write it like 1.234,50")

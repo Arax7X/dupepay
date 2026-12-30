@@ -212,5 +212,19 @@ class CurrencyColumn(unittest.TestCase):
                 self.assertEqual(dupepay.main([str(path), "--column", "currency=Ccy"]), 0)
 
 
+class SpacedThousands(unittest.TestCase):
+    def test_spaces_group_thousands_with_a_decimal_comma(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.csv"
+            path.write_text("supplier;number;date;amount\nA;1;2026-01-01;1 234,50\n"
+                            "A;1;2026-01-01;1\u00a0234,50\nA;1;2026-01-01;1\u202f234,50\n",
+                            encoding="utf-8")
+            rows = dupepay.read(path, decimal_comma=True)
+            self.assertEqual([str(r["amount"]) for r in rows], ["1234.50"] * 3)
+            path.write_text("supplier;number;date;amount\nA;1;2026-01-01;12 34,50\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                dupepay.read(path, decimal_comma=True)
+
+
 if __name__ == "__main__":
     unittest.main()
