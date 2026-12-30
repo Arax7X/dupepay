@@ -226,5 +226,16 @@ class SpacedThousands(unittest.TestCase):
                 dupepay.read(path, decimal_comma=True)
 
 
+class ExtraValues(unittest.TestCase):
+    def test_an_unquoted_comma_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.csv"
+            path.write_text("supplier,number,date,amount\nA,7,2026-01-01,1,234.50\n")
+            with self.assertRaisesRegex(ValueError, "line 2: more values"):
+                dupepay.read(path)
+            path.write_text("supplier,number,date,amount\nA,7,2026-01-01,5,,\n")
+            self.assertEqual(len(dupepay.read(path)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
