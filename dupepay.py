@@ -112,7 +112,10 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
                     # "1,234.50" can only mean one thing; "1,234" could be either.
                     values["amount"] = values["amount"].replace(",", "")
                 if not re.fullmatch(r"-?\d+(\.\d+)?", values["amount"]):
-                    raise ValueError(f"amount {values['amount']!r}; write it like 1234.50")
+                    # A comma before two digits is almost certainly a decimal comma.
+                    hint = (", or add --decimal-comma for amounts like 1.234,50"
+                            if re.search(r",\d{1,2}$", values["amount"]) else "")
+                    raise ValueError(f"amount {values['amount']!r}; write it like 1234.50{hint}")
                 currency = (raw[headers["currency"]] or "") if "currency" in headers else ""
                 rows.append({**values, "file": str(path), "line": line,
                              "currency": currency.strip().upper(),
