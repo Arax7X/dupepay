@@ -1,5 +1,6 @@
 import contextlib
 import io
+import json
 import tempfile
 import unittest
 from datetime import date
@@ -235,6 +236,23 @@ class ExtraValues(unittest.TestCase):
                 dupepay.read(path)
             path.write_text("supplier,number,date,amount\nA,7,2026-01-01,5,,\n")
             self.assertEqual(len(dupepay.read(path)), 1)
+
+
+class NewInvoices(unittest.TestCase):
+    def test_only_pairs_with_a_new_invoice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            history, run = Path(folder) / "history.csv", Path(folder) / "run.csv"
+            history.write_text("supplier,number,date,amount\nOld,1,2025-01-01,5\n"
+                               "Old,1,2025-01-01,5\nA,7,2026-01-01,9\n")
+            run.write_text("supplier,number,date,amount\nA,7,2026-01-01,9\n")
+            for history_from in (str(history), folder):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(dupepay.main([history_from, "--new", str(run), "--json"]), 1)
+                found = json.loads(out.getvalue())["duplicates"]
+                self.assertEqual([f["amount"] for f in found], ["9"])
+            run.write_text("supplier,number,date,amount\nB,8,2026-02-01,9\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(dupepay.main([str(history), "--new", str(run)]), 0)
 
 
 if __name__ == "__main__":

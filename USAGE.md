@@ -45,6 +45,15 @@ python -m unittest discover -s tests
 dupepay invoices.csv --column supplier=Vendor --column amount=Total --decimal-comma
 ```
 
+## Checking a payment run
+
+```sh
+dupepay paid-invoices/ --new this-week.csv
+```
+
+The invoices in `--new` are compared with each other and with the history. Pairs that are only
+in the history are left out. `--new` can be repeated.
+
 ## Small amounts
 
 `--min-amount 100` reports only duplicates of 100 or more, so the review starts where money is at stake.

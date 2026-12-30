@@ -283,6 +283,8 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("files", nargs="+",
                         help="CSV files (or folders) with supplier, number, date and amount")
+    parser.add_argument("--new", action="append", default=[], metavar="FILE",
+                        help="invoices about to be paid: report only pairs that involve one of them")
     parser.add_argument("--high-only", action="store_true")
     parser.add_argument("--min-amount", type=_money, default=Decimal(0),
                         help="only report duplicates of at least this amount")
@@ -311,6 +313,10 @@ def main(argv=None):
     try:
         # Listed twice, a file would look like all its invoices are duplicates.
         files = {Path(f).resolve(): f for f in _expand(args.files, ".csv")}
+        new = {Path(f).resolve(): f for f in _expand(args.new, ".csv")}
+        # A new file that is also in the history folder is still read once.
+        files = {**files, **{key: files.get(key, f) for key, f in new.items()}}
+        fresh = {str(files[key]) for key in new}
         for name in files.values():
             rows += read(name, rename, args.decimal_comma, args.date_format)
     except UnicodeError:
@@ -326,6 +332,7 @@ def main(argv=None):
         print(f"dupepay: {error}", file=sys.stderr)
         return 2
     found = [f for f in mark_credited(find(rows), rows) if f["id"] not in ignored
+             and (not fresh or fresh & set(f["files"]))
              and (not args.high_only or f["confidence"] == "high")
              and abs(Decimal(f["amount"])) >= args.min_amount]
     if args.json:
