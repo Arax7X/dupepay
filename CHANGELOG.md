@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--column currency=HEADER` reads the currency from a column with another name, such as `Ccy`.
 - `--csv` exports the pairs for spreadsheets.
 - `--markdown` prints a table of possible duplicates.
 - The total paid twice is given per currency, and a credit note in another currency no longer marks a pair.

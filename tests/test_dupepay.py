@@ -200,5 +200,17 @@ class Total(unittest.TestCase):
         self.assertNotIn("credit note", out)
 
 
+class CurrencyColumn(unittest.TestCase):
+    def test_another_header_keeps_currencies_apart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.csv"
+            path.write_text("supplier,number,date,amount,Ccy\nA,1,2026-01-01,5,EUR\n"
+                            "A,1,2026-01-01,5,USD\n", encoding="utf-8")
+            rows = dupepay.read(path, {"currency": "Ccy"})
+            self.assertEqual(dupepay.find(rows), [])
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(dupepay.main([str(path), "--column", "currency=Ccy"]), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

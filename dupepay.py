@@ -83,7 +83,7 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
             handle, delimiter=";" if first.count(";") > first.count(",") else ",")
         names = [name.strip().lower() for name in reader.fieldnames or []]
         headers = dict(zip(names, reader.fieldnames or []))
-        twice = [c for c in COLUMNS if names.count(c) > 1]
+        twice = [c for c in (*COLUMNS, "currency") if names.count(c) > 1]
         if twice:
             raise ValueError(f"column appears twice: {', '.join(twice)}")
         for column, header in (rename or {}).items():
@@ -293,8 +293,9 @@ def main(argv=None):
     rename = {}
     for pair in args.column:
         column, _, header = pair.partition("=")
-        if column not in COLUMNS or not header:
-            parser.error(f"--column wants NAME=HEADER, with NAME one of {', '.join(COLUMNS)}")
+        names = (*COLUMNS, "currency")
+        if column not in names or not header:
+            parser.error(f"--column wants NAME=HEADER, with NAME one of {', '.join(names)}")
         rename[column] = header.strip()
     rows, name = [], ""
     try:

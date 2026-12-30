@@ -51,7 +51,8 @@ dupepay invoices.csv --column supplier=Vendor --column amount=Total --decimal-co
 
 ## Currencies
 
-If the file has a `currency` column, rows in different currencies are never matched.
+If the file has a `currency` column, rows in different currencies are never matched. For another
+header, add `--column currency=Ccy`.
 
 ## Other date formats
 
