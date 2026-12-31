@@ -191,13 +191,15 @@ def find(rows):
 def mark_credited(found, rows):
     """Says when the supplier has sent a credit note for the same amount."""
     credits = [r for r in rows if r["amount"] < 0]
+    names = {(r["file"], r["line"]): r["supplier"] for r in rows}
     for f in found:
         amount = Decimal(f["amount"])
+        pair = [names[place] for place in zip(f["files"], f["lines"])]
         for credit in credits:
             if (amount > 0 and credit["amount"] == -amount
                     and (not credit.get("currency") or not f["currency"]
                          or credit["currency"] == f["currency"])
-                    and supplier_key(credit["supplier"]) in f["suppliers"]):
+                    and any(same_name(credit["supplier"], name) for name in pair)):
                 f["credit_note"] = {"file": credit["file"], "line": credit["line"],
                                     "number": credit["number"]}
                 break
