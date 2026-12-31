@@ -54,6 +54,12 @@ def _look_alike(a: str, b: str) -> bool:
     return one != two and len(one) >= 3 and one.translate(table) == two.translate(table)
 
 
+def _same_characters(a: str, b: str) -> bool:
+    """2026/001 and 2026001: one was typed without the separator."""
+    one, two = (re.sub(r"[\W_]", "", n.casefold()) for n in (a, b))
+    return len(one) >= 3 and one == two
+
+
 def number_key(number: str) -> str:
     """INV-00123, inv 123 and Inv123 are the same invoice number."""
     parts = re.findall(r"\d+|[^\W\d_]+", number.casefold())
@@ -148,6 +154,8 @@ def judge(a, b):
         if _typo(one, two):
             return "high", "same supplier, date and amount; numbers differ by a typo"
         return "medium", "same supplier, date and amount"
+    if same_supplier and _same_characters(a["number"], b["number"]):
+        return "medium", "same supplier and amount; numbers differ only by spaces or punctuation"
     if same_supplier and _digits_only_match(one, two):
         return "medium", "same supplier and amount; one number lacks its prefix"
     if same_supplier and _look_alike(a["number"], b["number"]):

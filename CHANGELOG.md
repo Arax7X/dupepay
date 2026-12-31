@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Two entries such as `2026/001` and `2026001` are reported even when their dates differ.
 - An unreadable date now names the `--date-format` to use.
 - A rejected amount such as `1 250,00` now points to `--decimal-comma`.
 - `--new FILE` reports only duplicates that involve the invoices about to be paid, so old pairs in the history do not come up again.
