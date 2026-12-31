@@ -34,10 +34,11 @@ def supplier_key(name: str) -> str:
 
 
 def same_name(a: str, b: str) -> bool:
-    """Also treats M\u00fcller and Mueller as one supplier."""
+    """Also treats M\u00fcller and Mueller as one supplier, and "&" as "and"."""
     def keys(name):
         spelled = name.casefold().replace("\u00e4", "ae").replace("\u00f6", "oe").replace("\u00fc", "ue")
-        return {supplier_key(name), supplier_key(spelled)}
+        return {supplier_key(n) for text in (name, spelled)
+                for n in (text, text.replace("&", " and "))}
     return bool(keys(a) & keys(b))
 
 
