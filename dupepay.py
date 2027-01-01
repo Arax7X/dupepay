@@ -101,12 +101,21 @@ def _currency(text: str) -> str:
     return {"\u20ac": "EUR", "EURO": "EUR", "\u00a3": "GBP"}.get(code, code)
 
 
+def _separator(handle):
+    """(separator, lines to skip) for a CSV file, leaving it at the header line."""
+    first = handle.readline()
+    # Excel understands a first line such as "sep=;", and some exports write it.
+    said = re.fullmatch(r'"?sep=(.)"?\r?\n?', first, re.IGNORECASE)
+    if said:
+        return said[1], 1
+    handle.seek(0)
+    return max(",;\t", key=first.count), 0
+
+
 def read(path, rename=None, decimal_comma=False, date_format=None):
     with open(path, newline="", encoding="utf-8-sig") as handle:
-        first = handle.readline()
-        handle.seek(0)
-        reader = csv.DictReader(
-            handle, delimiter=";" if first.count(";") > first.count(",") else ",")
+        delimiter, skipped = _separator(handle)
+        reader = csv.DictReader(handle, delimiter=delimiter)
         names = [name.strip().lower() for name in reader.fieldnames or []]
         headers = dict(zip(names, reader.fieldnames or []))
         twice = [c for c in (*COLUMNS, "currency") if names.count(c) > 1]
@@ -121,7 +130,7 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
             raise ValueError(f"missing column(s): {', '.join(missing)}")
         rows = []
         for raw in reader:
-            line = reader.line_num
+            line = reader.line_num + skipped
             values = {c: (raw[headers[c]] or "").strip() for c in COLUMNS}
             if not any(values.values()):
                 continue

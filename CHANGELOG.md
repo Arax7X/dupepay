@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tab-separated files, and files that start with a `sep=;` line, are read.
 - Redirected output on Windows no longer crashes on file names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.
 - A `€` or `£` in the currency column is the same currency as `EUR` or `GBP`; before, such a duplicate was missed.
