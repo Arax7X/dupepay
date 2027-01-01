@@ -94,6 +94,12 @@ def _typo(a: str, b: str) -> bool:
         long[:i] + long[i + 1:] == short for i in range(len(long)))
 
 
+def _currency(text: str) -> str:
+    """One name for each currency, so "\u20ac" and "EUR" are the same money."""
+    code = text.strip().upper()
+    return {"\u20ac": "EUR", "EURO": "EUR", "\u00a3": "GBP"}.get(code, code)
+
+
 def read(path, rename=None, decimal_comma=False, date_format=None):
     with open(path, newline="", encoding="utf-8-sig") as handle:
         first = handle.readline()
@@ -145,7 +151,7 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
                     raise ValueError(f"date {values['date']!r}; add --date-format %d{mark}%m{mark}%Y "
                                      f"(day first) or %m{mark}%d{mark}%Y (month first)")
                 rows.append({**values, "file": str(path), "line": line,
-                             "currency": currency.strip().upper(),
+                             "currency": _currency(currency),
                              "date": (datetime.strptime(values["date"], date_format).date()
                                       if date_format else date.fromisoformat(values["date"])),
                              "amount": Decimal(values["amount"])})
