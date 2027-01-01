@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Large files with thousands of invoices of the same amount are checked in seconds instead of many minutes.
 - A credit note from `Mueller` is mentioned on a duplicate from `Müller`.
 - `Smith & Sons` and `Smith and Sons` count as one supplier.
 - Two entries such as `2026/001` and `2026001` are reported even when their dates differ.

@@ -10,6 +10,7 @@ import unicodedata
 from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 
 __version__ = "0.4.0"
@@ -18,6 +19,7 @@ LEGAL = {"bv", "nv", "ltd", "limited", "llc", "inc", "gmbh", "sa", "sarl", "sas"
          "ag", "kg", "ab", "oy", "srl"}
 
 
+@lru_cache(maxsize=None)
 def supplier_key(name: str) -> str:
     text = unicodedata.normalize("NFKD", name.casefold())
     text = "".join(c for c in text if not unicodedata.combining(c)).replace(".", "")
@@ -33,13 +35,22 @@ def supplier_key(name: str) -> str:
     return "".join(w for w in words if w not in LEGAL) or "".join(words)
 
 
+@lru_cache(maxsize=None)
+def name_keys(name: str) -> frozenset:
+    """Every spelling a supplier name is known by."""
+    spelled = name.casefold().replace("\u00e4", "ae").replace("\u00f6", "oe").replace("\u00fc", "ue")
+    return frozenset(supplier_key(n) for text in (name, spelled)
+                     for n in (text, text.replace("&", " and ")))
+
+
 def same_name(a: str, b: str) -> bool:
     """Also treats M\u00fcller and Mueller as one supplier, and "&" as "and"."""
-    def keys(name):
-        spelled = name.casefold().replace("\u00e4", "ae").replace("\u00f6", "oe").replace("\u00fc", "ue")
-        return {supplier_key(n) for text in (name, spelled)
-                for n in (text, text.replace("&", " and "))}
-    return bool(keys(a) & keys(b))
+    return not name_keys(a).isdisjoint(name_keys(b))
+
+
+@lru_cache(maxsize=None)
+def _bare(number: str) -> str:
+    return re.sub(r"[\W_]", "", number.casefold())
 
 
 def _digits_only_match(a: str, b: str) -> bool:
@@ -51,16 +62,17 @@ def _digits_only_match(a: str, b: str) -> bool:
 def _look_alike(a: str, b: str) -> bool:
     """The letter O typed for a zero, or I and l for a one."""
     table = str.maketrans("oil", "011")
-    one, two = (re.sub(r"[\W_]", "", n.casefold()) for n in (a, b))
+    one, two = _bare(a), _bare(b)
     return one != two and len(one) >= 3 and one.translate(table) == two.translate(table)
 
 
 def _same_characters(a: str, b: str) -> bool:
     """2026/001 and 2026001: one was typed without the separator."""
-    one, two = (re.sub(r"[\W_]", "", n.casefold()) for n in (a, b))
+    one, two = _bare(a), _bare(b)
     return len(one) >= 3 and one == two
 
 
+@lru_cache(maxsize=None)
 def number_key(number: str) -> str:
     """INV-00123, inv 123 and Inv123 are the same invoice number."""
     parts = re.findall(r"\d+|[^\W\d_]+", number.casefold())
@@ -166,25 +178,44 @@ def judge(a, b):
     return None
 
 
+def _candidates(group):
+    """The pairs judge() can say yes to: one supplier, or one number and date.
+
+    Comparing every invoice with every other one takes far too long when thousands
+    share a price.
+    """
+    buckets = defaultdict(list)
+    keys = []
+    for i, r in enumerate(group):
+        keys.append([("supplier", key) for key in name_keys(r["supplier"])])
+        if number_key(r["number"]):
+            keys[i].append(("number", number_key(r["number"]), r["date"]))
+        for key in keys[i]:
+            buckets[key].append(i)
+    for i, a in enumerate(group):
+        later = {j for key in keys[i] for j in buckets[key] if j > i}
+        for j in sorted(later):
+            yield a, group[j]
+
+
 def find(rows):
     by_amount = defaultdict(list)
     for r in rows:
         by_amount[r["amount"]].append(r)
     found = []
     for group in by_amount.values():
-        for i, a in enumerate(group):
-            for b in group[i + 1:]:
-                verdict = judge(a, b)
-                if verdict:
-                    pair = sorted([a, b], key=lambda r: (supplier_key(r["supplier"]), r["date"]))
-                    found.append({"confidence": verdict[0], "reason": verdict[1],
-                                  "currency": a.get("currency") or b.get("currency") or "",
-                                  "files": [a["file"], b["file"]],
-                                  "lines": [a["line"], b["line"]], "amount": str(a["amount"]),
-                                  "numbers": [a["number"], b["number"]],
-                                  "suppliers": [supplier_key(r["supplier"]) for r in pair],
-                                  "dates": [r["date"].isoformat() for r in pair]})
-                    found[-1]["id"] = fingerprint(found[-1])
+        for a, b in _candidates(group):
+            verdict = judge(a, b)
+            if verdict:
+                pair = sorted([a, b], key=lambda r: (supplier_key(r["supplier"]), r["date"]))
+                found.append({"confidence": verdict[0], "reason": verdict[1],
+                              "currency": a.get("currency") or b.get("currency") or "",
+                              "files": [a["file"], b["file"]],
+                              "lines": [a["line"], b["line"]], "amount": str(a["amount"]),
+                              "numbers": [a["number"], b["number"]],
+                              "suppliers": [supplier_key(r["supplier"]) for r in pair],
+                              "dates": [r["date"].isoformat() for r in pair]})
+                found[-1]["id"] = fingerprint(found[-1])
     return sorted(found, key=lambda f: (f["confidence"] != "high", f["files"], f["lines"]))
 
 
