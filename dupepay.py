@@ -8,7 +8,7 @@ import os
 import re
 import sys
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from functools import lru_cache
@@ -262,14 +262,21 @@ def mark_credited(found, rows):
 def paid_twice(pairs):
     """The money in the extra copies: an invoice entered three times is paid twice too often,
     although it makes three pairs."""
-    groups = []
+    # Each row points towards one row of its group, so joining two groups costs next to nothing.
+    parent, amounts = {}, {}
+
+    def root(row):
+        while parent.setdefault(row, row) != row:
+            parent[row] = parent[parent[row]]
+            row = parent[row]
+        return row
+
     for f in pairs:
-        members = set(zip(f["files"], f["lines"]))
-        for group in [g for g in groups if g[1] & members]:
-            members |= group[1]
-            groups.remove(group)
-        groups.append((Decimal(f["amount"]), members))
-    return sum(amount * (len(members) - 1) for amount, members in groups)
+        one, two = (root(row) for row in zip(f["files"], f["lines"]))
+        parent[one] = two
+        amounts[two] = Decimal(f["amount"])
+    groups = Counter(root(row) for row in list(parent))
+    return sum(amounts[top] * (size - 1) for top, size in groups.items())
 
 
 def fingerprint(finding) -> str:

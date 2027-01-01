@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The total of money paid twice is worked out quickly when there are tens of thousands of duplicates.
 - An ID pasted into the ignore file with its square brackets is recognised.
 - An amount with the minus after it, such as `5.00-`, is read.
 - A date with a time, such as `2026-12-31 00:00:00`, is read.
