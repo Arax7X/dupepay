@@ -160,6 +160,10 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
                     mark = re.search(r"\D", values["date"]).group()
                     raise ValueError(f"date {values['date']!r}; add --date-format %d{mark}%m{mark}%Y "
                                      f"(day first) or %m{mark}%d{mark}%Y (month first)")
+                # Database and spreadsheet exports often add a time, which says nothing here.
+                stamp = re.fullmatch(r"(\d{4}-\d{2}-\d{2})[ T]\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?", values["date"])
+                if stamp and not date_format:
+                    values["date"] = stamp[1]
                 rows.append({**values, "file": str(path), "line": line,
                              "currency": _currency(currency),
                              "date": (datetime.strptime(values["date"], date_format).date()
