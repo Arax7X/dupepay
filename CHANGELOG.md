@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cutting the output short, as with `| head`, no longer ends in an error.
 - A `€` or `£` in the currency column is the same currency as `EUR` or `GBP`; before, such a duplicate was missed.
 - Large files with thousands of invoices of the same amount are checked in seconds instead of many minutes.
 - A credit note from `Mueller` is mentioned on a duplicate from `Müller`.
