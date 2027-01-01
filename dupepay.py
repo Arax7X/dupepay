@@ -285,7 +285,8 @@ def fingerprint(finding) -> str:
 
 def read_ignored(path):
     with open(path, encoding="utf-8-sig") as handle:
-        return {line.split("#")[0].strip() for line in handle} - {""}
+        # The report shows an ID in square brackets, and it is often pasted that way.
+        return {line.split("#")[0].strip().strip("[]") for line in handle} - {""}
 
 
 def _escape(text: str, is_property: bool = False) -> str:
