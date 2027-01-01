@@ -139,6 +139,8 @@ def read(path, rename=None, decimal_comma=False, date_format=None):
                 if any((v or "").strip() for v in raw.get(None, [])):
                     raise ValueError("more values than there are columns; put quotes around "
                                      "values that hold the separator")
+                # SAP and other systems write the minus after the number.
+                values["amount"] = re.sub(r"^([^+-]+?)\s*-$", r"-\1", values["amount"])
                 if decimal_comma:
                     # "1 234,50": a space, also a non-breaking one, can group thousands.
                     if re.fullmatch(r"-?\d{1,3}([ \u00a0\u202f]\d{3})+(,\d+)?", values["amount"]):
