@@ -334,8 +334,17 @@ def markdown_table(header, rows):
     return "\n".join(lines)
 
 
+def reason_with_note(f):
+    """The reason, and the credit note for those who only see a table or an annotation."""
+    if "credit_note" not in f:
+        return f["reason"]
+    note = f["credit_note"]
+    return (f"{f['reason']}; a credit note for this amount is on "
+            f"{note['file']}:{note['line']}, check before acting")
+
+
 def table_rows(found):
-    return [[f["confidence"], f["amount"], f["currency"], f["reason"],
+    return [[f["confidence"], f["amount"], f["currency"], reason_with_note(f),
              f"{f['files'][0]}:{f['lines'][0]}", f"{f['files'][1]}:{f['lines'][1]}", f["id"]]
             for f in found]
 
@@ -422,7 +431,7 @@ def main(argv=None):
             (first, second), (one, two) = f["files"], f["lines"]
             if args.github:
                 level = "error" if f["confidence"] == "high" else "warning"
-                text = f"{f['reason']}: {f['amount']}, also on {first} line {one}"
+                text = f"{reason_with_note(f)}: {f['amount']}, also on {first} line {one}"
                 print(f"::{level} file={_escape(second, True)},line={two},title=dupepay::"
                       f"{_escape(text)}")
             else:

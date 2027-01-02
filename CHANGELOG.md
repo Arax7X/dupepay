@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--csv`, `--markdown` and `--github` mention the credit note too; before, only the plain and `--json` output did.
 - The total of money paid twice is worked out quickly when there are tens of thousands of duplicates.
 - An ID pasted into the ignore file with its square brackets is recognised.
 - An amount with the minus after it, such as `5.00-`, is read.
