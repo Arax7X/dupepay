@@ -225,7 +225,10 @@ def find(rows):
     for r in rows:
         by_amount[r["amount"]].append(r)
     found = []
-    for group in by_amount.values():
+    for amount, group in by_amount.items():
+        # Nothing is paid for an invoice of zero, such as one fully covered by a deposit.
+        if not amount:
+            continue
         for a, b in _candidates(group):
             verdict = judge(a, b)
             if verdict:
