@@ -299,6 +299,21 @@ def read_ignored(path):
         return {line.split("#")[0].strip().strip("[]") for line in handle} - {""}
 
 
+def add_ignored(path, found):
+    """Add these pairs to an ignore file, with enough beside each ID to recognise it."""
+    try:
+        with open(path, encoding="utf-8-sig") as handle:
+            before = handle.read()
+    except FileNotFoundError:
+        before = ""
+    with open(path, "a", encoding="utf-8") as handle:
+        if before and not before.endswith("\n"):
+            handle.write("\n")
+        for f in found:
+            note = " ".join(f"{f['amount']} {f['numbers'][0]} and {f['numbers'][1]}".split())
+            handle.write(f"{f['id']}  # {note}\n")
+
+
 def _escape(text: str, is_property: bool = False) -> str:
     text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     return text.replace(":", "%3A").replace(",", "%2C") if is_property else text
@@ -386,6 +401,8 @@ def main(argv=None):
                         help="only report pairs with an invoice from this day or later")
     parser.add_argument("--ignore-file", metavar="FILE",
                         help="IDs of pairs already checked and fine, one per line")
+    parser.add_argument("--write-ignore", metavar="FILE",
+                        help="add every reported pair to this ignore file, once you have checked them")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--markdown", action="store_true", help="a table for approval notes")
@@ -426,6 +443,17 @@ def main(argv=None):
              and (not args.high_only or f["confidence"] == "high")
              and abs(Decimal(f["amount"])) >= args.min_amount
              and (not args.since or max(f["dates"]) >= args.since.isoformat())]
+    if args.write_ignore:
+        target = Path(args.write_ignore).resolve()
+        # Adding lines to an invoice file would spoil it.
+        if target in files or target.suffix.lower() == ".csv":
+            print("dupepay: --write-ignore wants a text file, not an invoice file", file=sys.stderr)
+            return 2
+        try:
+            add_ignored(args.write_ignore, found)
+        except (OSError, UnicodeError) as error:
+            print(f"dupepay: {error}", file=sys.stderr)
+            return 2
     if args.json:
         print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
     elif args.csv:
