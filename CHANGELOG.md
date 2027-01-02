@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--since` leaves out old pairs.
 - Invoices of zero are no longer reported as duplicates; there is nothing to pay twice.
 - `--csv`, `--markdown` and `--github` mention the credit note too; before, only the plain and `--json` output did.
 - The total of money paid twice is worked out quickly when there are tens of thousands of duplicates.

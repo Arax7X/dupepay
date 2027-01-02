@@ -382,6 +382,8 @@ def main(argv=None):
                         help="how dates are written, such as %%d/%%m/%%Y; YYYY-MM-DD if not given")
     parser.add_argument("--column", action="append", default=[], metavar="NAME=HEADER",
                         help="read a column from another header, such as amount=Total")
+    parser.add_argument("--since", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                        help="only report pairs with an invoice from this day or later")
     parser.add_argument("--ignore-file", metavar="FILE",
                         help="IDs of pairs already checked and fine, one per line")
     output = parser.add_mutually_exclusive_group()
@@ -422,7 +424,8 @@ def main(argv=None):
     found = [f for f in mark_credited(find(rows), rows) if f["id"] not in ignored
              and (not fresh or fresh & set(f["files"]))
              and (not args.high_only or f["confidence"] == "high")
-             and abs(Decimal(f["amount"])) >= args.min_amount]
+             and abs(Decimal(f["amount"])) >= args.min_amount
+             and (not args.since or max(f["dates"]) >= args.since.isoformat())]
     if args.json:
         print(json.dumps({"checked": len(rows), "duplicates": found}, indent=2))
     elif args.csv:
